@@ -7,19 +7,27 @@ router = APIRouter()
 
 @router.post("/watch-later", response_model=WatchLater)
 def add_watch_later(item: WatchLater):
-    if watch_later_collection.find_one({"user_id": item.user_id, "content_id": item.content_id}):
+    """Agregar una película/serie a la lista de ver más tarde"""
+    if watch_later_collection.find_one({"id_usuario": item.id_usuario, "id_contenido": item.id_contenido}):
         raise HTTPException(status_code=400, detail="Ya existe en ver más tarde")
     watch_later_collection.insert_one(item.dict())
     return item
 
-@router.get("/watch-later/{user_id}", response_model=List[WatchLater])
-def get_watch_later(user_id: str):
-    items = list(watch_later_collection.find({"user_id": user_id}, {"_id": 0}))
+@router.get("/watch-later/{id_usuario}", response_model=List[WatchLater])
+def get_watch_later(id_usuario: int):
+    """Obtener lista de ver más tarde de un usuario"""
+    items = list(watch_later_collection.find({"id_usuario": id_usuario}, {"_id": 0}))
     return items
 
-@router.delete("/watch-later/{user_id}/{content_id}")
-def remove_watch_later(user_id: str, content_id: str):
-    result = watch_later_collection.delete_one({"user_id": user_id, "content_id": content_id})
+@router.delete("/watch-later/{id_usuario}/{id_contenido}")
+def remove_watch_later(id_usuario: int, id_contenido: int):
+    """Remover un contenido de la lista de ver más tarde"""
+    result = watch_later_collection.delete_one({"id_usuario": id_usuario, "id_contenido": id_contenido})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="No encontrado")
     return {"detail": "Eliminado"}
+
+@router.get("/health")
+def health_check():
+    """Health check endpoint"""
+    return {"status": "ok", "service": "watch-later"}
